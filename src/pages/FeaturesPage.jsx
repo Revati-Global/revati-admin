@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/client';
+import { directUploadFile } from '../api/uploadHelper';
 import {
   Boxes,
   Plus,
@@ -114,31 +115,33 @@ export function FeaturesPage() {
 
     try {
       setSubmitting(true);
-      const data = new FormData();
-      data.append('title', formData.title.trim());
-      if (formData.slug) data.append('slug', formData.slug.trim());
-      data.append('description', formData.description || '');
-      data.append('link', formData.link || '');
-      data.append('order', formData.order);
-      data.append('status', formData.status);
+      let imagePath = currentFeature?.raw_image || currentFeature?.image || null;
 
       if (imageFile) {
-        data.append('image', imageFile);
+        const preset = imageFile.type === 'image/svg+xml' ? 'svg' : 'thumbnail';
+        const uploadRes = await directUploadFile(imageFile, preset);
+        imagePath = uploadRes.path;
       }
 
+      const payload = {
+        title: formData.title.trim(),
+        slug: formData.slug ? formData.slug.trim() : undefined,
+        description: formData.description || '',
+        link: formData.link || '',
+        order: Number(formData.order) || 0,
+        status: Number(formData.status),
+        image: imagePath,
+      };
+
       if (modalMode === 'create') {
-        const res = await api.post('/admin/features', data, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        const res = await api.post('/admin/features', payload);
         if (res.data.result === 'success') {
           showToast('success', 'Core feature created successfully');
           setIsModalOpen(false);
           fetchFeatures();
         }
       } else {
-        const res = await api.put(`/admin/features/${currentFeature.id}`, data, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        const res = await api.put(`/admin/features/${currentFeature.id}`, payload);
         if (res.data.result === 'success') {
           showToast('success', 'Core feature updated successfully');
           setIsModalOpen(false);
@@ -146,7 +149,7 @@ export function FeaturesPage() {
         }
       }
     } catch (err) {
-      showToast('error', err.response?.data?.message || 'Operation failed');
+      showToast('error', err.response?.data?.message || err.message || 'Operation failed');
     } finally {
       setSubmitting(false);
     }

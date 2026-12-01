@@ -23,6 +23,7 @@ import {
 
 export function CategoriesPage() {
   const [categories, setCategories] = useState([]);
+  const [allCategories, setAllCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [parentFilter, setParentFilter] = useState('all');
@@ -61,9 +62,13 @@ export function CategoriesPage() {
       if (search) params.search = search;
       if (parentFilter !== 'all') params.parent = parentFilter;
 
-      const res = await api.get('/admin/categories', { params });
+      const [res, allRes] = await Promise.all([
+        api.get('/admin/categories', { params }),
+        Object.keys(params).length > 0 ? api.get('/admin/categories') : Promise.resolve(null),
+      ]);
       if (res.data.result === 'success') {
         setCategories(res.data.categories);
+        setAllCategories(allRes?.data?.categories || res.data.categories);
       }
     } catch (err) {
       showToast('error', 'Failed to load categories');
@@ -110,10 +115,15 @@ export function CategoriesPage() {
   const openEditModal = (cat) => {
     setModalMode('edit');
     setCurrentCategory(cat);
+    const resolvedParentId =
+      cat.parent_id !== null && cat.parent_id !== undefined
+        ? String(cat.parent_id)
+        : (cat.parent_category && cat.parent_category !== '0' ? String(cat.parent_category) : '');
+
     setFormData({
       title: cat.title || '',
       slug: cat.slug || '',
-      parent_category: cat.parent_category || '',
+      parent_category: resolvedParentId,
       description: cat.description || '',
       order: cat.order ?? 0,
       status: cat.status ?? 1,
@@ -230,6 +240,26 @@ export function CategoriesPage() {
   const rootCategories = categories.filter(
     (c) => !c.parent_category || c.parent_category === '0' || c.parent_category === ''
   );
+
+  // Build descendant exclusion set to prevent circular parenting, while keeping all levels selectable
+  const getExcludedIds = (rootId) => {
+    const excluded = new Set([String(rootId)]);
+    const queue = [String(rootId)];
+    while (queue.length > 0) {
+      const pid = queue.shift();
+      for (const item of allCategories) {
+        const p = item.parent_id ?? item.parent_category;
+        if (p && String(p) === pid && !excluded.has(String(item.id))) {
+          excluded.add(String(item.id));
+          queue.push(String(item.id));
+        }
+      }
+    }
+    return excluded;
+  };
+
+  const excludedCategoryIds = currentCategory ? getExcludedIds(currentCategory.id) : new Set();
+  const selectableParents = allCategories.filter((c) => !excludedCategoryIds.has(String(c.id)));
 
   return (
     <div className="space-y-6">
@@ -529,13 +559,11 @@ export function CategoriesPage() {
                     className="w-full px-3.5 py-2.5 bg-white border border-[#D9DDE3] rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#645394]/20 focus:border-[#645394]"
                   >
                     <option value="">None (Top-Level Parent Category)</option>
-                    {rootCategories
-                      .filter((c) => !currentCategory || c.id !== currentCategory.id)
-                      .map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.title}
-                        </option>
-                      ))}
+                    {selectableParents.map((c) => (
+                      <option key={c.id} value={String(c.id)}>
+                        {c.parent_title ? `${c.parent_title} > ${c.title}` : c.title}
+                      </option>
+                    ))}
                   </select>
                 </div>
 

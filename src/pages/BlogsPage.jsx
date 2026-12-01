@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/client';
+import { directUploadFile } from '../api/uploadHelper';
 import {
   FileText,
   FolderTree,
@@ -155,34 +156,35 @@ export function BlogsPage() {
 
     try {
       setSubmitting(true);
-      const data = new FormData();
-      data.append('title', blogFormData.title.trim());
-      if (blogFormData.slug) data.append('slug', blogFormData.slug.trim());
-      if (blogFormData.category_id) data.append('category_id', blogFormData.category_id);
-      data.append('summary', blogFormData.summary || '');
-      data.append('description', blogFormData.description || '');
-      data.append('status', blogFormData.status);
-      data.append('seo_title', blogFormData.seo_title || '');
-      data.append('seo_keyword', blogFormData.seo_keyword || '');
-      data.append('seo_description', blogFormData.seo_description || '');
-
+      let imagePath = currentBlog?.raw_image || currentBlog?.image || null;
       if (blogImageFile) {
-        data.append('image', blogImageFile);
+        const preset = blogImageFile.type === 'image/svg+xml' ? 'svg' : 'blog';
+        const uploadRes = await directUploadFile(blogImageFile, preset);
+        imagePath = uploadRes.path;
       }
 
+      const payload = {
+        title: blogFormData.title.trim(),
+        slug: blogFormData.slug ? blogFormData.slug.trim() : undefined,
+        category_id: blogFormData.category_id || null,
+        summary: blogFormData.summary || '',
+        description: blogFormData.description || '',
+        status: Number(blogFormData.status),
+        seo_title: blogFormData.seo_title || '',
+        seo_keyword: blogFormData.seo_keyword || '',
+        seo_description: blogFormData.seo_description || '',
+        image: imagePath,
+      };
+
       if (blogModalMode === 'create') {
-        const res = await api.post('/admin/blogs', data, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        const res = await api.post('/admin/blogs', payload);
         if (res.data.result === 'success') {
           showToast('success', 'Blog article published successfully');
           setBlogModalOpen(false);
           fetchData();
         }
       } else {
-        const res = await api.put(`/admin/blogs/${currentBlog.id}`, data, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        const res = await api.put(`/admin/blogs/${currentBlog.id}`, payload);
         if (res.data.result === 'success') {
           showToast('success', 'Blog article updated successfully');
           setBlogModalOpen(false);
@@ -190,7 +192,7 @@ export function BlogsPage() {
         }
       }
     } catch (err) {
-      showToast('error', err.response?.data?.message || 'Operation failed');
+      showToast('error', err.response?.data?.message || err.message || 'Operation failed');
     } finally {
       setSubmitting(false);
     }
@@ -240,32 +242,33 @@ export function BlogsPage() {
 
     try {
       setSubmitting(true);
-      const data = new FormData();
-      data.append('title', catFormData.title.trim());
-      if (catFormData.slug) data.append('slug', catFormData.slug.trim());
-      data.append('description', catFormData.description || '');
-      data.append('status', catFormData.status);
-      data.append('seo_title', catFormData.seo_title || '');
-      data.append('seo_keyword', catFormData.seo_keyword || '');
-      data.append('seo_description', catFormData.seo_description || '');
-
+      let imagePath = currentCat?.raw_image || currentCat?.image || null;
       if (catImageFile) {
-        data.append('image', catImageFile);
+        const preset = catImageFile.type === 'image/svg+xml' ? 'svg' : 'thumbnail';
+        const uploadRes = await directUploadFile(catImageFile, preset);
+        imagePath = uploadRes.path;
       }
 
+      const payload = {
+        title: catFormData.title.trim(),
+        slug: catFormData.slug ? catFormData.slug.trim() : undefined,
+        description: catFormData.description || '',
+        status: Number(catFormData.status),
+        seo_title: catFormData.seo_title || '',
+        seo_keyword: catFormData.seo_keyword || '',
+        seo_description: catFormData.seo_description || '',
+        image: imagePath,
+      };
+
       if (catModalMode === 'create') {
-        const res = await api.post('/admin/blogs/categories', data, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        const res = await api.post('/admin/blogs/categories', payload);
         if (res.data.result === 'success') {
           showToast('success', 'Blog category created successfully');
           setCatModalOpen(false);
           fetchData();
         }
       } else {
-        const res = await api.put(`/admin/blogs/categories/${currentCat.id}`, data, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        const res = await api.put(`/admin/blogs/categories/${currentCat.id}`, payload);
         if (res.data.result === 'success') {
           showToast('success', 'Blog category updated successfully');
           setCatModalOpen(false);
@@ -273,7 +276,7 @@ export function BlogsPage() {
         }
       }
     } catch (err) {
-      showToast('error', err.response?.data?.message || 'Operation failed');
+      showToast('error', err.response?.data?.message || err.message || 'Operation failed');
     } finally {
       setSubmitting(false);
     }
