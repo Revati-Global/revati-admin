@@ -1,0 +1,21 @@
+{
+  "name": "Revati Global Admin Portal",
+  "short_name": "Revati Admin",
+  "description": "Management portal for Revati Global products, engineering solutions, blogs, enquiries, and storage.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F2F1F5",
+  "theme_color": "#645394",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

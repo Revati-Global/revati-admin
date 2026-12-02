@@ -2,13 +2,25 @@
 @tailwind components;
 @tailwind utilities;
 
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
 body {
   background-color: #F2F1F5;
   color: #35313B;
   min-height: 100vh;
+  overflow-x: clip;
   font-family: Inter, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+
+a, button, [role="button"] {
+  touch-action: manipulation;
 }
 
 h1, h2, h3, h4, h5, h6 {
