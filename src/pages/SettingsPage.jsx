@@ -22,38 +22,62 @@ export function SettingsPage() {
   const [uploadProgress, setUploadProgress] = useState(0);
 
   const [settings, setSettings] = useState({
-    company_name: 'Revati Global',
-    site_title: 'Revati Global | Industrial Thermal & HVAC Engineering',
-    meta_description: 'Industrial Process Heating, Heat Pumps & Turnkey HVAC Solutions',
+    company_name: 'Revati Global Pvt. Ltd.',
+    site_name: 'Revati Global',
+    tagline: 'Modern Engineering. Reliable Solutions.',
+    footer_tagline: '',
     email: 'info@revatiglobal.com',
     phone: '+91 62079 28912',
+    whatsapp: '+91 62079 28912',
     address: '37, Kabi Sukanta Sarani Road, 37/E, North Dumdum, West Bengal 700051, India',
     logo: '',
-    social_links: {
-      linkedin: '',
-      twitter: '',
-      facebook: '',
-      youtube: ''
-    }
+    social_linkedin: '',
+    social_twitter: '',
+    social_facebook: '',
+    social_youtube: '',
+    social_instagram: ''
   });
 
   const [logoFile, setLogoFile] = useState(null);
   const [logoPreview, setLogoPreview] = useState(null);
 
+  const resolveMediaPreview = (val) => {
+    if (!val) return null;
+    if (/^https?:\/\//i.test(val) || val.startsWith('blob:')) return val;
+    const base = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
+    const clean = val.replace(/^\/+/, '');
+    return clean.includes('/') ? `${base}/media/view/${clean}` : `${base}/media/view/branding/${clean}`;
+  };
+
   const fetchSettings = async () => {
     try {
       setLoading(true);
       const res = await api.get('/admin/settings');
-      if (res.data.result === 'success' && res.data.settings) {
+      if (res.data.result === 'success') {
+        const map = res.data.settingsMap || (Array.isArray(res.data.settings)
+          ? res.data.settings.reduce((acc, row) => ({ ...acc, [row.key]: row.value }), {})
+          : (res.data.settings || {}));
+
         setSettings(prev => ({
           ...prev,
-          ...res.data.settings,
-          social_links: typeof res.data.settings.social_links === 'object'
-            ? res.data.settings.social_links
-            : prev.social_links
+          company_name: map.company_name || prev.company_name,
+          site_name: map.site_name || map.site_title || prev.site_name,
+          tagline: map.tagline || prev.tagline,
+          footer_tagline: map.footer_tagline || map.meta_description || prev.footer_tagline,
+          email: map.email || map.contact_email || prev.email,
+          phone: map.phone || map.contact_phone || prev.phone,
+          whatsapp: map.whatsapp || map.phone || prev.whatsapp,
+          address: map.company_address || map.address || prev.address,
+          logo: map.logo || prev.logo,
+          social_linkedin: map.social_linkedin || '',
+          social_twitter: map.social_twitter || '',
+          social_facebook: map.social_facebook || '',
+          social_youtube: map.social_youtube || '',
+          social_instagram: map.social_instagram || '',
         }));
-        if (res.data.settings.logo) {
-          setLogoPreview(res.data.settings.logo);
+
+        if (map.logo) {
+          setLogoPreview(resolveMediaPreview(map.logo));
         }
       }
     } catch (err) {
@@ -93,11 +117,15 @@ export function SettingsPage() {
 
       const payload = {
         ...settings,
+        contact_email: settings.email,
+        contact_phone: settings.phone,
+        company_address: settings.address,
         logo: logoPath
       };
 
-      const res = await api.put('/admin/settings', payload);
+      const res = await api.put('/admin/settings', { settings: payload });
       if (res.data.result === 'success') {
+        setLogoFile(null);
         showToast('success', 'Settings updated successfully');
         fetchSettings();
       }
@@ -160,22 +188,43 @@ export function SettingsPage() {
               />
             </div>
             <div>
-              <label className="font-bold text-slate-700 block mb-1">Site Title</label>
+              <label className="font-bold text-slate-700 block mb-1">Brand Display Name</label>
               <input
                 type="text"
-                value={settings.site_title}
-                onChange={(e) => setSettings({ ...settings, site_title: e.target.value })}
+                value={settings.site_name}
+                onChange={(e) => setSettings({ ...settings, site_name: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-[#D9DDE3] focus:border-[#645394] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Brand Tagline</label>
+              <input
+                type="text"
+                value={settings.tagline}
+                onChange={(e) => setSettings({ ...settings, tagline: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-[#D9DDE3] focus:border-[#645394] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">WhatsApp Number</label>
+              <input
+                type="text"
+                value={settings.whatsapp}
+                onChange={(e) => setSettings({ ...settings, whatsapp: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-[#D9DDE3] focus:border-[#645394] focus:outline-none"
               />
             </div>
           </div>
 
           <div className="text-xs">
-            <label className="font-bold text-slate-700 block mb-1">Default Meta Description</label>
+            <label className="font-bold text-slate-700 block mb-1">Footer Summary / Corporate Description</label>
             <textarea
               rows={2}
-              value={settings.meta_description}
-              onChange={(e) => setSettings({ ...settings, meta_description: e.target.value })}
+              value={settings.footer_tagline}
+              onChange={(e) => setSettings({ ...settings, footer_tagline: e.target.value })}
               className="w-full px-3 py-2 rounded-xl border border-[#D9DDE3] focus:border-[#645394] focus:outline-none"
             />
           </div>
@@ -254,11 +303,8 @@ export function SettingsPage() {
               <label className="font-bold text-slate-700 block mb-1">LinkedIn Profile</label>
               <input
                 type="url"
-                value={settings.social_links?.linkedin || ''}
-                onChange={(e) => setSettings({
-                  ...settings,
-                  social_links: { ...settings.social_links, linkedin: e.target.value }
-                })}
+                value={settings.social_linkedin || ''}
+                onChange={(e) => setSettings({ ...settings, social_linkedin: e.target.value })}
                 placeholder="https://linkedin.com/company/revatiglobal"
                 className="w-full px-3 py-2 rounded-xl border border-[#D9DDE3] focus:border-[#645394] focus:outline-none"
               />
@@ -267,12 +313,29 @@ export function SettingsPage() {
               <label className="font-bold text-slate-700 block mb-1">Twitter / X Profile</label>
               <input
                 type="url"
-                value={settings.social_links?.twitter || ''}
-                onChange={(e) => setSettings({
-                  ...settings,
-                  social_links: { ...settings.social_links, twitter: e.target.value }
-                })}
+                value={settings.social_twitter || ''}
+                onChange={(e) => setSettings({ ...settings, social_twitter: e.target.value })}
                 placeholder="https://x.com/revatiglobal"
+                className="w-full px-3 py-2 rounded-xl border border-[#D9DDE3] focus:border-[#645394] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">Facebook Page</label>
+              <input
+                type="url"
+                value={settings.social_facebook || ''}
+                onChange={(e) => setSettings({ ...settings, social_facebook: e.target.value })}
+                placeholder="https://facebook.com/revatiglobal"
+                className="w-full px-3 py-2 rounded-xl border border-[#D9DDE3] focus:border-[#645394] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="font-bold text-slate-700 block mb-1">YouTube Channel</label>
+              <input
+                type="url"
+                value={settings.social_youtube || ''}
+                onChange={(e) => setSettings({ ...settings, social_youtube: e.target.value })}
+                placeholder="https://youtube.com/@revatiglobal"
                 className="w-full px-3 py-2 rounded-xl border border-[#D9DDE3] focus:border-[#645394] focus:outline-none"
               />
             </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -18,34 +18,14 @@ import {
   Trash2,
   Users,
   Settings,
-  HardDrive,
   X
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { api } from '../../api/client';
 
 export function Sidebar({ mobileOpen, setMobileOpen }) {
   const { user } = useAuth();
-  const [storageUsage, setStorageUsage] = useState(null);
 
   const role = (user?.role || '').toLowerCase();
-
-  // Fetch Supabase storage usage (1 GB limit)
-  useEffect(() => {
-    let mounted = true;
-    async function loadUsage() {
-      try {
-        const res = await api.get('/admin/storage/usage');
-        if (mounted && res.data.result === 'success') {
-          setStorageUsage(res.data);
-        }
-      } catch (err) {
-        // Silently skip storage widget error if offline
-      }
-    }
-    loadUsage();
-    return () => { mounted = false; };
-  }, []);
 
   // Define modules with role restrictions
   const allGroups = [
@@ -98,10 +78,6 @@ export function Sidebar({ mobileOpen, setMobileOpen }) {
     ...group,
     items: group.items.filter(item => item.roles.includes(role))
   })).filter(group => group.items.length > 0);
-
-  const usagePercent = storageUsage?.usedPercent ?? storageUsage?.percentUsed ?? 0;
-  const totalUsedMB = storageUsage?.totalMegabytes ?? storageUsage?.totalUsedMB ?? 0;
-  const isHighStorage = usagePercent >= 70;
 
   return (
     <>
@@ -177,29 +153,6 @@ export function Sidebar({ mobileOpen, setMobileOpen }) {
             </div>
           ))}
         </div>
-
-        {/* Storage Bar (1 GB Limit) */}
-        {storageUsage && (
-          <div className="px-4 py-3 border-t border-[#524378]/60 bg-[#28252D]/80">
-            <div className="flex items-center justify-between text-[11px] mb-1.5 font-mono">
-              <span className="flex items-center gap-1.5 text-[#D9DDE3]">
-                <HardDrive className="w-3.5 h-3.5 text-[#645394]" />
-                Supabase Storage
-              </span>
-              <span className={isHighStorage ? 'text-amber-400 font-bold' : 'text-[#D9DDE3]'}>
-                {totalUsedMB} / 1024 MB
-              </span>
-            </div>
-            <div className="w-full h-1.5 bg-black/40 rounded-full overflow-hidden">
-              <div
-                className={`h-full transition-all duration-500 rounded-full ${
-                  isHighStorage ? 'bg-amber-400' : 'bg-[#645394]'
-                }`}
-                style={{ width: `${Math.min(100, usagePercent)}%` }}
-              />
-            </div>
-          </div>
-        )}
 
         {/* Footer / User card */}
         <div className="p-3 border-t border-[#524378] bg-[#28252D]">
