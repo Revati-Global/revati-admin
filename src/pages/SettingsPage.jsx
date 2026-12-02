@@ -26,8 +26,8 @@ export function SettingsPage() {
     site_title: 'Revati Global | Industrial Thermal & HVAC Engineering',
     meta_description: 'Industrial Process Heating, Heat Pumps & Turnkey HVAC Solutions',
     email: 'info@revatiglobal.com',
-    phone: '+91 98765 43210',
-    address: 'Pune, Maharashtra, India',
+    phone: '+91 62079 28912',
+    address: '37, Kabi Sukanta Sarani Road, 37/E, North Dumdum, West Bengal 700051, India',
     logo: '',
     social_links: {
       linkedin: '',
