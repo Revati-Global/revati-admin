@@ -37,14 +37,14 @@ export function DashboardPage() {
   useEffect(() => {
     async function loadMetrics() {
       try {
-        const [cats, prods, blogs, services, industries, faqs, inquiries, subs] = await Promise.allSettled([
+        const [cats, prods, blogs, solutions, applications, faqs, enquiries, subs] = await Promise.allSettled([
           api.get('/admin/categories'),
           api.get('/admin/products'),
           api.get('/admin/blogs'),
-          api.get('/admin/services'),
-          api.get('/admin/industries'),
+          api.get('/admin/solutions'),
+          api.get('/admin/applications'),
           api.get('/admin/faqs'),
-          api.get('/admin/contacts'),
+          api.get('/admin/enquiries'),
           api.get('/admin/subscribers')
         ]);
 
@@ -52,10 +52,10 @@ export function DashboardPage() {
           categories: cats.status === 'fulfilled' ? (cats.value.data.categories?.length || 0) : 0,
           products: prods.status === 'fulfilled' ? (prods.value.data.products?.length || prods.value.data.data?.length || 0) : 0,
           blogs: blogs.status === 'fulfilled' ? (blogs.value.data.blogs?.length || 0) : 0,
-          services: services.status === 'fulfilled' ? (services.value.data.services?.length || 0) : 0,
-          industries: industries.status === 'fulfilled' ? (industries.value.data.industries?.length || 0) : 0,
+          services: solutions.status === 'fulfilled' ? (solutions.value.data.solutions?.length || 0) : 0,
+          industries: applications.status === 'fulfilled' ? (applications.value.data.applications?.length || 0) : 0,
           faqs: faqs.status === 'fulfilled' ? (faqs.value.data.types?.reduce((acc, t) => acc + (t.faqs?.length || 0), 0) || faqs.value.data.faqs?.length || 0) : 0,
-          inquiries: inquiries.status === 'fulfilled' ? (inquiries.value.data.contacts?.length || inquiries.value.data.data?.length || 0) : 0,
+          inquiries: enquiries.status === 'fulfilled' ? (enquiries.value.data.enquiries?.length || enquiries.value.data.data?.length || 0) : 0,
           subscribers: subs.status === 'fulfilled' ? (subs.value.data.subscribers?.length || 0) : 0,
         });
       } catch (err) {
@@ -95,9 +95,9 @@ export function DashboardPage() {
       iconBg: 'bg-[#645394]/10 text-[#645394] border border-[#645394]/20'
     },
     {
-      title: 'Industrial Services',
+      title: 'Solutions & Engineering',
       count: stats.services,
-      path: '/services',
+      path: '/solutions',
       icon: Wrench,
       note: 'Engineering & maintenance solutions',
       iconBg: 'bg-[#524378]/10 text-[#524378] border border-[#524378]/20'
@@ -106,8 +106,8 @@ export function DashboardPage() {
 
   // Secondary Leads & Portfolios
   const secondaryCards = [
-    { title: 'Inquiries (Contact)', count: stats.inquiries, path: '/inquiries', icon: Mail, subtitle: 'Direct customer leads' },
-    { title: 'Industries Served', count: stats.industries, path: '/industries', icon: Factory, subtitle: 'Commercial & industrial sectors' },
+    { title: 'Customer Enquiries', count: stats.inquiries, path: '/enquiries', icon: Mail, subtitle: 'Direct customer leads' },
+    { title: 'Applications & Sectors', count: stats.industries, path: '/applications', icon: Factory, subtitle: 'Commercial & industrial sectors' },
     { title: 'Subscribers', count: stats.subscribers, path: '/subscribers', icon: Send, subtitle: 'Newsletter audience' },
     { title: 'Active FAQs', count: stats.faqs, path: '/faqs', icon: HelpCircle, subtitle: 'Help & knowledge base' },
   ];

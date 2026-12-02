@@ -28,7 +28,7 @@ export function Sidebar({ mobileOpen, setMobileOpen }) {
   const { user } = useAuth();
   const [storageUsage, setStorageUsage] = useState(null);
 
-  const role = (user?.role || 'admin').toLowerCase();
+  const role = (user?.role || '').toLowerCase();
 
   // Fetch Supabase storage usage (1 GB limit)
   useEffect(() => {
@@ -99,7 +99,8 @@ export function Sidebar({ mobileOpen, setMobileOpen }) {
     items: group.items.filter(item => item.roles.includes(role))
   })).filter(group => group.items.length > 0);
 
-  const usagePercent = storageUsage?.percentUsed || 0;
+  const usagePercent = storageUsage?.usedPercent ?? storageUsage?.percentUsed ?? 0;
+  const totalUsedMB = storageUsage?.totalMegabytes ?? storageUsage?.totalUsedMB ?? 0;
   const isHighStorage = usagePercent >= 70;
 
   return (
@@ -186,7 +187,7 @@ export function Sidebar({ mobileOpen, setMobileOpen }) {
                 Supabase Storage
               </span>
               <span className={isHighStorage ? 'text-amber-400 font-bold' : 'text-[#D9DDE3]'}>
-                {storageUsage.totalUsedMB} / 1024 MB
+                {totalUsedMB} / 1024 MB
               </span>
             </div>
             <div className="w-full h-1.5 bg-black/40 rounded-full overflow-hidden">
